@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard de Vales</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --text: #f8fafc;
+      --primary: #3b82f6;
+      --secondary: #10b981;
+      --accent: #f59e0b;
+    }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+    }
+    .sidebar {
+      width: 220px;
+      background: var(--panel);
+      height: 100vh;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: fixed;
+    }
+    .sidebar h2 {
+      margin-bottom: 15px;
+      font-size: 18px;
+      text-align: center;
+    }
+    .month {
+      padding: 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.3s;
+      text-align: center;
+    }
+    .month:hover {
+      background: var(--primary);
+    }
+    .month.active {
+      background: var(--secondary);
+      font-weight: bold;
+    }
+    .content {
+      margin-left: 240px;
+      padding: 20px;
+      flex: 1;
+    }
+    .card {
+      background: var(--panel);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+    }
+    canvas {
+      width: 100% !important;
+      max-height: 400px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    th, td {
+      padding: 10px;
+      border: 1px solid #334155;
+      text-align: center;
+    }
+    th {
+      background: var(--primary);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="sidebar">
+    <h2>Meses</h2>
+    <div class="month active" data-mes="Janeiro">Janeiro</div>
+    <div class="month" data-mes="Fevereiro">Fevereiro</div>
+    <div class="month" data-mes="Março">Março</div>
+    <div class="month" data-mes="Abril">Abril</div>
+    <div class="month" data-mes="Maio">Maio</div>
+    <div class="month" data-mes="Junho">Junho</div>
+    <div class="month" data-mes="Julho">Julho</div>
+  </div>
+
+  <div class="content">
+    <div class="card">
+      <h3>Distribuição de Vales - <span id="mesSelecionado">Janeiro</span></h3>
+      <canvas id="pizzaChart"></canvas>
+    </div>
+
+    <div class="card">
+      <h3>Vales</h3>
+      <canvas id="valesChart"></canvas>
+    </div>
+    <div class="card">
+      <h3>Vales Pagos</h3>
+      <canvas id="valesPagosChart"></canvas>
+    </div>
+    <div class="card">
+      <h3>Descontos</h3>
+      <canvas id="descontosChart"></canvas>
+    </div>
+
+    <div class="card">
+      <h3>Tabela de Dados</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Mês</th>
+            <th>Vales</th>
+            <th>Vales Pagos</th>
+            <th>Desconto</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Janeiro</td><td>199190.08</td><td>87665.3</td><td>26678.35</td></tr>
+          <tr><td>Fevereiro</td><td>104919.57</td><td>37997.39</td><td>6964.78</td></tr>
+          <tr><td>Março</td><td>256758.73</td><td>30734.14</td><td>28818.31</td></tr>
+          <tr><td>Abril</td><td>238554.03</td><td>41166.43</td><td>12207.21</td></tr>
+          <tr><td>Maio</td><td>174426.16</td><td>33497.55</td><td>11186.6</td></tr>
+          <tr><td>Junho</td><td>412141.46</td><td>46677.23</td><td>18634.51</td></tr>
+          <tr><td>Julho</td><td>346891.59</td><td>22440.35</td><td>12152.6</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const dados = {
+      Janeiro: [199190.08, 87665.3, 26678.35],
+      Fevereiro: [104919.57, 37997.39, 6964.78],
+      Março: [256758.73, 30734.14, 28818.31],
+      Abril: [238554.03, 41166.43, 12207.21],
+      Maio: [174426.16, 33497.55, 11186.6],
+      Junho: [412141.46, 46677.23, 18634.51],
+      Julho: [346891.59, 22440.35, 12152.6]
+    };
+
+    const cores = ["#3b82f6", "#10b981", "#f59e0b"];
+
+    const ctxPizza = document.getElementById("pizzaChart");
+    let pizzaChart = new Chart(ctxPizza, {
+      type: 'pie',
+      data: {
+        labels: ["Vales", "Vales Pagos", "Descontos"],
+        datasets: [{
+          data: dados["Janeiro"],
+          backgroundColor: cores
+        }]
+      }
+    });
+
+    document.querySelectorAll(".month").forEach(m => {
+      m.addEventListener("click", () => {
+        document.querySelectorAll(".month").forEach(x => x.classList.remove("active"));
+        m.classList.add("active");
+        const mes = m.dataset.mes;
+        document.getElementById("mesSelecionado").innerText = mes;
+        pizzaChart.data.datasets[0].data = dados[mes];
+        pizzaChart.update();
+      });
+    });
+
+    new Chart(document.getElementById("valesChart"), {
+      type: 'line',
+      data: {
+        labels: Object.keys(dados),
+        datasets: [{ label: 'Vales', data: Object.values(dados).map(d=>d[0]), borderColor: cores[0], backgroundColor: cores[0], fill: false }]
+      }
+    });
+
+    new Chart(document.getElementById("valesPagosChart"), {
+      type: 'line',
+      data: {
+        labels: Object.keys(dados),
+        datasets: [{ label: 'Vales Pagos', data: Object.values(dados).map(d=>d[1]), borderColor: cores[1], backgroundColor: cores[1], fill: false }]
+      }
+    });
+
+    new Chart(document.getElementById("descontosChart"), {
+      type: 'line',
+      data: {
+        labels: Object.keys(dados),
+        datasets: [{ label: 'Descontos', data: Object.values(dados).map(d=>d[2]), borderColor: cores[2], backgroundColor: cores[2], fill: false }]
+      }
+    });
+  </script>
+</body>
+</html>
